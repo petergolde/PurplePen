@@ -75,6 +75,7 @@ namespace AvPurplePen
             services.AddSingleton<IUILanguage, UILanguageService>();
             services.AddSingleton<IWebsiteLauncher, WebsiteLauncherService>();
             services.AddSingleton<IEventDispatcherService, EventDispatcherService>();
+            services.AddSingleton<IRobotoFontManager, RobotoFontManagerService>();
             services.AddSingleton<StatisticsReporter>();
 
             // Direct printing is platform-specific; with no implementation registered,
