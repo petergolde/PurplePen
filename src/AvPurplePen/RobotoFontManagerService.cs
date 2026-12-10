@@ -1,19 +1,21 @@
 // RobotoFontManagerService.cs
 //
 // Default implementation of IRobotoFontManager for Avalonia.
-// Checks for the Roboto fonts using SkiaSharp's system font manager. Installing them
-// is not yet supported.
+// Checks for the Roboto fonts using SkiaSharp's system font manager. On Windows, installs
+// them by running the "Roboto Font Installer.exe" program shipped next to the executable.
 
 using PurplePen;
 using SkiaSharp;
 using System;
+using System.Diagnostics;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace AvPurplePen
 {
     /// <summary>
     /// Default implementation of IRobotoFontManager. Checks whether the Roboto
-    /// fonts are installed; reports that they cannot be installed.
+    /// fonts are installed; on Windows, can install them using the bundled installer.
     /// </summary>
     public class RobotoFontManagerService : IRobotoFontManager
     {
@@ -86,18 +88,66 @@ namespace AvPurplePen
         }
 
         /// <summary>
-        /// True if this platform supports installing the Roboto fonts. Always false for now.
+        /// File name of the Roboto font installer, which Windows builds place in the
+        /// same directory as the main executable.
         /// </summary>
-        public bool CanInstallRobotoFonts => false;
+        private const string FontInstallerFileName = "Roboto Font Installer.exe";
 
         /// <summary>
-        /// Installs the Roboto fonts on this system. Not yet implemented.
+        /// Full path of the Roboto font installer in the application directory.
         /// </summary>
-        /// <returns>Never returns; always throws.</returns>
-        /// <exception cref="NotImplementedException">Always thrown.</exception>
-        public Task<bool> InstallRobotoFonts()
+        private static string FontInstallerPath => Path.Combine(AppContext.BaseDirectory, FontInstallerFileName);
+
+        /// <summary>
+        /// True if this platform supports installing the Roboto fonts: only on Windows,
+        /// and only if the Roboto font installer is present in the application directory.
+        /// </summary>
+        public bool CanInstallRobotoFonts => OperatingSystem.IsWindows() && File.Exists(FontInstallerPath);
+
+        /// <summary>
+        /// Installs the Roboto fonts by running the Roboto font installer and waiting for it to exit.
+        /// The installer is copied to a temporary directory and run from there, because it fails
+        /// when run from the app directory of the Windows Store version.
+        /// Only call if CanInstallRobotoFonts is true.
+        /// </summary>
+        /// <returns>A task whose result is true if the installer ran and completed the installation;
+        /// false if it could not be run, the user cancelled it, or it failed.</returns>
+        public async Task<bool> InstallRobotoFonts()
         {
-            throw new NotImplementedException();
+            if (!CanInstallRobotoFonts) {
+                return false;
+            }
+
+            string tempDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+            try {
+                Directory.CreateDirectory(tempDirectory);
+                string pathnameInTempDirectory = Path.Combine(tempDirectory, FontInstallerFileName);
+                File.Copy(FontInstallerPath, pathnameInTempDirectory, true);
+
+                using (Process process = new Process()) {
+                    process.StartInfo.FileName = pathnameInTempDirectory;
+                    process.StartInfo.Arguments = "";
+                    process.StartInfo.UseShellExecute = false;
+                    process.Start();
+                    await process.WaitForExitAsync();
+
+                    // The installer is an Inno Setup installer, which exits with 0 only if the
+                    // installation completed. Non-zero means the user cancelled (2, 5), setup
+                    // failed (1, 3, 4, 6, 7), or a restart is needed before installing (8).
+                    return process.ExitCode == 0;
+                }
+            }
+            catch (Exception) {
+                return false;
+            }
+            finally {
+                try {
+                    Directory.Delete(tempDirectory, true);
+                }
+                catch (Exception) {
+                    // Couldn't clean up the temporary copy; not worth reporting.
+                }
+            }
         }
     }
 }

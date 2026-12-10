@@ -615,8 +615,11 @@ Dopo aver premuto OK, prova a cercare una copia del file della mappa sul tuo com
   <data name="UninstallNonStoreVersion" xml:space="preserve">
     <value>C'è installata una versione precedente di Purple Pen. Per evitare confusione causata dall'installazione di due versioni di Purple Pen, si consiglia di rimuovere la versione precedente. Rimuoverlo adesso?</value>
   </data>
-  <data name="AskInstallRobotoFonts" xml:space="preserve">
-    <value>Affinché OCAD o OpenOrienteering Mapper visualizzino correttamente le descrizioni dei punti di controllo, i font "Roboto" e "Roboto Condensed" devono essere installati sul sistema. Vuoi installare questi font ora (fortemente consigliato)?</value>
+  <data name="RobotoFontsNotInstalled" xml:space="preserve">
+    <value>Affinché OCAD o OpenOrienteering Mapper visualizzino correttamente le descrizioni dei punti di controllo, i font "Roboto" e "Roboto Condensed" devono essere installati sul sistema.</value>
+  </data>
+  <data name="ShouldRunRobotoFontInstaller" xml:space="preserve">
+    <value>Vuoi installare questi font ora (fortemente consigliato)?</value>
   </data>
   <data name="RobotoFontsInstallFailed" xml:space="preserve">
     <value>Installazione di Roboto Fonts fallita</value>

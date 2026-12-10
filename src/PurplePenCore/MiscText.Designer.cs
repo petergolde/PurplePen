@@ -178,11 +178,20 @@ namespace PurplePen {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to In order for OCAD or OpenOrienteering Mapper to correctly display the control descriptions, the &quot;Roboto&quot; and &quot;Roboto Condensed&quot; fonts must be installed on your system. Would you like to install those fonts now (strongly recommended)?.
+        ///   Looks up a localized string similar to In order for OCAD or OpenOrienteering Mapper to correctly display the control descriptions, the &quot;Roboto&quot; and &quot;Roboto Condensed&quot; fonts must be installed on your system..
         /// </summary>
-        public static string AskInstallRobotoFonts {
+        public static string RobotoFontsNotInstalled {
             get {
-                return ResourceManager.GetString("AskInstallRobotoFonts", resourceCulture);
+                return ResourceManager.GetString("RobotoFontsNotInstalled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Would you like to install those fonts now (strongly recommended)?.
+        /// </summary>
+        public static string ShouldRunRobotoFontInstaller {
+            get {
+                return ResourceManager.GetString("ShouldRunRobotoFontInstaller", resourceCulture);
             }
         }
         

@@ -2713,7 +2713,7 @@ namespace PurplePen
             // Check if they need to be installed, ask the user, and if they say yes, install the fonts.
             if (success) {
                 if (controller.ShouldInstallRobotoFonts()) {
-                    if (await YesNoQuestion(MiscText.AskInstallRobotoFonts, true)) {
+                    if (await YesNoQuestion(MiscText.RobotoFontsNotInstalled + " " + MiscText.ShouldRunRobotoFontInstaller, true)) {
                         bool installSucceeded = controller.InstallRobotoFonts();
                         if (!installSucceeded)
                             await ErrorMessage(MiscText.RobotoFontsInstallFailed);

@@ -6059,15 +6059,6 @@ namespace AvPurplePen {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to In order for OCAD or OpenOrienteering Mapper to correctly display the control descriptions, the &quot;Roboto&quot; and &quot;Roboto Condensed&quot; fonts must be installed on your system. Would you like to install those fonts now (strongly recommended)?.
-        /// </summary>
-        public static string MiscText_AskInstallRobotoFonts {
-            get {
-                return ResourceManager.GetString("MiscText_AskInstallRobotoFonts", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Automatic.
         /// </summary>
         public static string MiscText_AutomaticLength {

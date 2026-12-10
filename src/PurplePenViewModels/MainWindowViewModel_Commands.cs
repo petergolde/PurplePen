@@ -2464,18 +2464,10 @@ namespace PurplePen.ViewModels
                 break;
             }
 
-            // The Windows Store version doesn't install Roboto fonts into the system.
-            // So we may need to tell the user to install them.
+            // The OCAD files may not be usable unless the Roboto fonts are installed. Check if the fonts are installed
+            // and (in some cases)offer to run the installer if not. This is done via the RobotoFontManager Service.
             if (success) {
-#if !PORTING  // ShouldInstallRobotoFonts NYI.
-                if (controller.ShouldInstallRobotoFonts()) {
-                    if (await YesNoQuestion(MiscText.AskInstallRobotoFonts, true)) {
-                        bool installSucceeded = controller.InstallRobotoFonts();
-                        if (!installSucceeded)
-                            await ErrorMessage(MiscText.RobotoFontsInstallFailed);
-                    }
-                }
-#endif
+                await controller.CheckAndAskToInstallRobotoFonts();
             }
         }
 

@@ -1609,6 +1609,28 @@ namespace PurplePen
             return creation.OverwrittenFiles();
         }
 
+        // Check whether the Roboto fonts are installed. If they aren't, and this platform can install them,
+        // ask the user whether to install them and do so if they say yes; report an error if installation fails.
+        // If this platform can't install them, just tell the user they need to be installed.
+        public async Task CheckAndAskToInstallRobotoFonts()
+        {
+            IRobotoFontManager robotoFontManager = Services.RobotoFontManager;
+
+            if (robotoFontManager.RobotoFontsAreInstalled)
+                return;
+
+            if (robotoFontManager.CanInstallRobotoFonts) {
+                if (await ui.YesNoQuestion(MiscText.RobotoFontsNotInstalled + " " + MiscText.ShouldRunRobotoFontInstaller, true)) {
+                    bool installSucceeded = await robotoFontManager.InstallRobotoFonts();
+                    if (!installSucceeded)
+                        await ui.ErrorMessage(MiscText.RobotoFontsInstallFailed);
+                }
+            }
+            else {
+                await ui.InfoMessage(MiscText.RobotoFontsNotInstalled);
+            }
+        }
+
         // Check if the system needs to have Roboto fonts installed on it.
         public bool ShouldInstallRobotoFonts()
         {

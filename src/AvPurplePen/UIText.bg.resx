@@ -2660,9 +2660,6 @@
   <data name="MiscText_UninstallNonStoreVersion" xml:space="preserve">
     <value>На компютъра все още е инсталирана по-стара версия на Purple Pen. За да избегнете объркване при наличието на две версии, силно се препоръчва старата версия да бъде деинсталирана. Искате ли да я премахнете сега?</value>
   </data>
-  <data name="MiscText_AskInstallRobotoFonts" xml:space="preserve">
-    <value>За да могат OCAD и OpenOrienteering Mapper да показват правилно описанията на контролните точки, трябва да бъдат инсталирани шрифтовете „Roboto“ и „Roboto Condensed“. Желаете ли да ги инсталирате сега (силно препоръчително)?</value>
-  </data>
   <data name="MiscText_RobotoFontsInstallFailed" xml:space="preserve">
     <value>Инсталирането на шрифтовете Roboto не бе успешно.</value>
   </data>
