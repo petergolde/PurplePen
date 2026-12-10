@@ -117,6 +117,8 @@ src/.vs/
 src/MsixInstaller/AppPackages/
 src/MsftStoreInstaller/AppPackages/
 /src/FontInstaller/output/
+/src/AvPurplePen/RuntimeTools/*
+!/src/AvPurplePen/RuntimeTools/.gitkeep
 loc/po/tar/
 /src/Help/output/Purple Pen Help.log
 /src/TestFiles/controller/ocad_create10/Lincoln-CMYK.gif

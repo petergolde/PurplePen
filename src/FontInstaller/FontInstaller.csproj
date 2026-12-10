@@ -23,6 +23,8 @@
     <OutputFile>output\Roboto Font Installer.exe</OutputFile>
     <!-- Define the log file -->
     <LogFile>output\InnoBuild.log</LogFile>
+    <!-- Folder in AvPurplePen that the installer is copied to, so the app can ship it -->
+    <RuntimeToolsDir>..\AvPurplePen\RuntimeTools\</RuntimeToolsDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -46,6 +48,12 @@
     <Exec Command="&quot;$(InnoCompiler)&quot; &quot;$(InnoProjectFile)&quot; &gt; &quot;$(LogFile)&quot;" />
   </Target>
 
+  <!-- Copy the installer into AvPurplePen's RuntimeTools folder. Runs on every build (not only
+       when Inno Setup re-ran), so the copy is restored if it is missing or out of date. -->
+  <Target Name="CopyToRuntimeTools" AfterTargets="RunInnoSetup">
+    <Copy SourceFiles="$(OutputFile)" DestinationFolder="$(RuntimeToolsDir)" SkipUnchangedFiles="true" />
+  </Target>
+
   <Target Name="PrepareOutputDirectory">
     <MakeDir Directories="output" />
   </Target>
@@ -53,6 +61,7 @@
   <Target Name="CleanInno" AfterTargets="Clean">
     <Delete Files="$(OutputFile)" />
     <Delete Files="$(LogFile)" />
+    <Delete Files="$(RuntimeToolsDir)$([System.IO.Path]::GetFileName('$(OutputFile)'))" />
   </Target>
 
 </Project>

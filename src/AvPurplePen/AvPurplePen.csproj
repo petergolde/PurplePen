@@ -190,6 +190,27 @@
     <None Include="..\..\doc\userdocs\Sample\SampleMap.ocd" Link="Samples\SampleMap.ocd">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <!-- RuntimeTools holds build outputs of other projects (e.g. the Roboto font installer,
+         copied there by FontInstaller.csproj). Keep the default glob from picking them up; the
+         ones a platform needs are included explicitly below. -->
+    <None Remove="RuntimeTools\**" />
+  </ItemGroup>
+
+  <!-- Windows: build FontInstaller first (it runs Inno Setup and copies its installer into
+       RuntimeTools), then copy the installer to the root of the output directory. The
+       reference is build-order only: FontInstaller produces no assembly to reference.
+       The item is a literal path, not a glob, so it is included even on a fresh clone where the
+       installer does not exist yet at evaluation time. PreserveNewest copies it only when the
+       source is newer than the copy already in the output directory. -->
+  <ItemGroup Condition="'$([MSBuild]::GetTargetPlatformIdentifier($(TargetFramework)))' == 'windows'">
+    <ProjectReference Include="..\FontInstaller\FontInstaller.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+      <Private>false</Private>
+    </ProjectReference>
+    <None Include="RuntimeTools\Roboto Font Installer.exe" Link="Roboto Font Installer.exe">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
   <!-- Exclude ImageSharp from ReadyToRun — it grows from 1.7 MB to 30 MB
