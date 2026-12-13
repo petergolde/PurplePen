@@ -3,6 +3,8 @@
 // Default implementation of IRobotoFontManager for Avalonia.
 // Checks for the Roboto fonts using SkiaSharp's system font manager. On Windows, installs
 // them by running the "Roboto Font Installer.exe" program shipped next to the executable.
+// On macOS, installs them by copying the Roboto*.ttf files from the application's "fonts"
+// directory into the user's font folder (~/Library/Fonts).
 
 using PurplePen;
 using SkiaSharp;
@@ -15,7 +17,8 @@ namespace AvPurplePen
 {
     /// <summary>
     /// Default implementation of IRobotoFontManager. Checks whether the Roboto
-    /// fonts are installed; on Windows, can install them using the bundled installer.
+    /// fonts are installed; on Windows, can install them using the bundled installer,
+    /// and on macOS by copying the bundled font files into the user's font folder.
     /// </summary>
     public class RobotoFontManagerService : IRobotoFontManager
     {
@@ -99,25 +102,118 @@ namespace AvPurplePen
         private static string FontInstallerPath => Path.Combine(AppContext.BaseDirectory, FontInstallerFileName);
 
         /// <summary>
-        /// True if this platform supports installing the Roboto fonts: only on Windows,
-        /// and only if the Roboto font installer is present in the application directory.
+        /// Name of the directory, in the application directory, that holds the bundled font files.
         /// </summary>
-        public bool CanInstallRobotoFonts => OperatingSystem.IsWindows() && File.Exists(FontInstallerPath);
+        private const string FontsDirectoryName = "fonts";
 
         /// <summary>
-        /// Installs the Roboto fonts by running the Roboto font installer and waiting for it to exit.
+        /// File name pattern of the bundled Roboto font files to install on macOS.
+        /// </summary>
+        private const string RobotoFontFilePattern = "Roboto*.ttf";
+
+        /// <summary>
+        /// Full path of the directory of bundled fonts in the application directory.
+        /// </summary>
+        private static string FontsDirectoryPath => Path.Combine(AppContext.BaseDirectory, FontsDirectoryName);
+
+        /// <summary>
+        /// True if this platform supports installing the Roboto fonts: on Windows, if the
+        /// Roboto font installer is present in the application directory; on macOS, if
+        /// the application's fonts directory contains Roboto font files.
+        /// </summary>
+        public bool CanInstallRobotoFonts
+        {
+            get {
+                if (OperatingSystem.IsWindows()) {
+                    return File.Exists(FontInstallerPath);
+                }
+                else if (OperatingSystem.IsMacOS()) {
+                    return GetBundledRobotoFontFiles().Length > 0;
+                }
+                else {
+                    return false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Installs the Roboto fonts in the way appropriate to this platform.
+        /// Only call if CanInstallRobotoFonts is true.
+        /// </summary>
+        /// <returns>A task whose result is true if the fonts were installed; false if they could
+        /// not be, or the user cancelled the installation.</returns>
+        public Task<bool> InstallRobotoFonts()
+        {
+            if (!CanInstallRobotoFonts) {
+                return Task.FromResult(false);
+            }
+
+            if (OperatingSystem.IsMacOS()) {
+                return Task.FromResult(InstallRobotoFontsMac());
+            }
+            else {
+                return InstallRobotoFontsWindows();
+            }
+        }
+
+        /// <summary>
+        /// Gets the full paths of the bundled Roboto font files in the application's fonts directory.
+        /// </summary>
+        /// <returns>The font file paths; empty if there are none or the directory does not exist.</returns>
+        private static string[] GetBundledRobotoFontFiles()
+        {
+            try {
+                if (!Directory.Exists(FontsDirectoryPath)) {
+                    return Array.Empty<string>();
+                }
+
+                return Directory.GetFiles(FontsDirectoryPath, RobotoFontFilePattern);
+            }
+            catch (Exception) {
+                return Array.Empty<string>();
+            }
+        }
+
+        /// <summary>
+        /// Installs the Roboto fonts on macOS by copying the bundled Roboto*.ttf files into the
+        /// user's font folder (~/Library/Fonts), which macOS watches and makes available to all
+        /// applications for that user without administrator rights. Existing files of the same
+        /// name are replaced.
+        /// </summary>
+        /// <returns>True if every font file was copied; false if any copy failed.</returns>
+        private static bool InstallRobotoFontsMac()
+        {
+            try {
+                string userFontsDirectory = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Library", "Fonts");
+                Directory.CreateDirectory(userFontsDirectory);
+
+                string[] fontFiles = GetBundledRobotoFontFiles();
+                if (fontFiles.Length == 0) {
+                    return false;
+                }
+
+                foreach (string fontFile in fontFiles) {
+                    string destination = Path.Combine(userFontsDirectory, Path.GetFileName(fontFile));
+                    File.Copy(fontFile, destination, true);
+                }
+
+                return true;
+            }
+            catch (Exception) {
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Installs the Roboto fonts on Windows by running the Roboto font installer and waiting for it to exit.
         /// The installer is copied to a temporary directory and run from there, because it fails
         /// when run from the app directory of the Windows Store version.
-        /// Only call if CanInstallRobotoFonts is true.
         /// </summary>
         /// <returns>A task whose result is true if the installer ran and completed the installation;
         /// false if it could not be run, the user cancelled it, or it failed.</returns>
-        public async Task<bool> InstallRobotoFonts()
+        private static async Task<bool> InstallRobotoFontsWindows()
         {
-            if (!CanInstallRobotoFonts) {
-                return false;
-            }
-
             string tempDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
             try {
                 Directory.CreateDirectory(tempDirectory);
