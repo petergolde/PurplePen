@@ -41,6 +41,11 @@ APPRUN_TEMPLATE="$SCRIPT_DIR/AppRun.template"
 APPDATA_TEMPLATE="$SCRIPT_DIR/$PACKAGE_NAME.appdata.xml.template"
 ICON_DIR="$SRC_DIR/AvPurplePen/Assets/AppIcon"
 KEYRING_FILE="$SCRIPT_DIR/$KEYRING_SOURCE"
+FONT_SOURCE_DIR="$SRC_DIR/PurplePenCore/fonts"
+FONT_LICENSE_FILE="$FONT_SOURCE_DIR/LICENSE.txt"
+
+# Name, under /usr/share/doc/$PACKAGE_NAME, of the Roboto fonts' license text.
+FONT_LICENSE_DOC="roboto-fonts-LICENSE.txt"
 
 OUTPUT_DIR="$SCRIPT_DIR/$OUTPUT_SUBDIR"
 
@@ -278,6 +283,15 @@ Install it with one of:
 
 or set SETUP_REPO=false to build a package that does not configure the
 repository."
+    fi
+
+    if [[ "$INSTALL_FONTS" == "true" && ( "$BUILD_DEB" == "true" || "$BUILD_RPM" == "true" ) ]]; then
+        [[ -n "$(roboto_font_files)" ]] \
+            || die "No Roboto*.ttf or Roboto*.otf files found in $FONT_SOURCE_DIR
+(set INSTALL_FONTS=false to build packages that do not install the fonts)"
+        [[ -f "$FONT_LICENSE_FILE" ]] \
+            || die "Cannot find the Roboto fonts' license at $FONT_LICENSE_FILE
+The fonts may not be redistributed without it."
     fi
 
     if [[ ! -f "$EXCLUDE_FILE" ]]; then
@@ -651,6 +665,7 @@ build_install_tree() {
     install_mime_type
     install_metainfo
     install_keyring
+    install_fonts
     install_documentation
 
     # Directories the packages create are 0755; the files placed above are
@@ -903,11 +918,60 @@ is. Both must match the key publish-linux-repos.sh signs the repositories with."
     info "Repository key $fingerprint installed; subscribing to: $PACKAGE_SUITES"
 }
 
+# roboto_font_files: print the path of every Roboto font file in the source
+# fonts directory, one per line, sorted. Prints nothing if there are none.
+roboto_font_files() {
+    [[ -d "$FONT_SOURCE_DIR" ]] || return 0
+    find "$FONT_SOURCE_DIR" -maxdepth 1 -type f \( -name 'Roboto*.ttf' -o -name 'Roboto*.otf' \) | sort
+}
+
+# install_fonts: put the Roboto fonts into the system font directory of the
+# install tree, so that fontconfig -- and so Purple Pen -- finds them for every
+# user once the package is installed.
+#
+# Copies, not symlinks into $INSTALL_PREFIX/fonts: the fonts then stay usable
+# by other programs on their own terms, and nothing breaks if the payload's
+# fonts directory is ever reorganised. They cost about 3 MB.
+#
+# Sets FONT_COUNT, which the verification steps check the packages against.
+install_fonts() {
+    FONT_COUNT=0
+
+    if [[ "$INSTALL_FONTS" != "true" ]]; then
+        info "System font installation disabled (INSTALL_FONTS is not true)"
+        return
+    fi
+
+    local dest_dir="$TREE_DIR$FONT_INSTALL_DIR" font
+    mkdir -p "$dest_dir"
+
+    while IFS= read -r font; do
+        cp "$font" "$dest_dir/"
+        FONT_COUNT=$((FONT_COUNT + 1))
+    done < <(roboto_font_files)
+
+    [[ "$FONT_COUNT" -gt 0 ]] || die "No Roboto fonts were found to install from $FONT_SOURCE_DIR."
+
+    # The license travels with the fonts: Apache 2.0 requires it.
+    mkdir -p "$TREE_DIR/usr/share/doc/$PACKAGE_NAME"
+    cp "$FONT_LICENSE_FILE" "$TREE_DIR/usr/share/doc/$PACKAGE_NAME/$FONT_LICENSE_DOC"
+
+    info "Installed $FONT_COUNT Roboto fonts into $FONT_INSTALL_DIR"
+}
+
 # install_documentation: write the copyright file both packaging systems expect
 # to find under /usr/share/doc.
 install_documentation() {
     local doc_dir="$TREE_DIR/usr/share/doc/$PACKAGE_NAME"
     mkdir -p "$doc_dir"
+
+    local font_note=""
+    if [[ "$INSTALL_FONTS" == "true" ]]; then
+        font_note="
+The Roboto and Roboto Condensed fonts included in this package are by Google
+and distributed under the Apache License 2.0, whose text is in
+/usr/share/doc/$PACKAGE_NAME/$FONT_LICENSE_DOC."
+    fi
 
     cat > "$doc_dir/copyright" <<EOF
 $DISPLAY_NAME
@@ -921,6 +985,7 @@ source distribution.
 This package bundles the .NET runtime, which is distributed by Microsoft under
 the MIT license, together with its native dependencies (SkiaSharp, HarfBuzz,
 PDFium). Their licenses are those of the respective upstream projects.
+$font_note
 EOF
 }
 
@@ -1091,6 +1156,31 @@ freedesktop_refresh_body() {
         gtk-update-icon-cache -q -f /usr/share/icons/hicolor >/dev/null 2>&1 || true
     fi
 EOF
+
+    if [[ "$INSTALL_FONTS" == "true" ]]; then
+        font_cache_refresh_body "true"
+    fi
+}
+
+# font_cache_refresh_body: print the command that rebuilds the system fontconfig
+# cache, so the Roboto fonts are visible -- or, after removal, gone -- without
+# waiting for anything else to notice. $1 is the shell command that does
+# nothing successfully: "true" for a dpkg script, ":" for an rpm scriptlet.
+#
+# -s rebuilds only the system-wide caches, never root's own per-user one. The
+# whole system cache rather than just FONT_INSTALL_DIR: the new directory also
+# changes its parent, and a stale parent cache would leave every program
+# rescanning /usr/share/fonts at startup until something else refreshed it.
+#
+# Belt and braces on both families: Debian's fontconfig package has a dpkg
+# trigger on /usr/share/fonts, and Fedora's has an rpm file trigger, that do the
+# same thing. Not every derivative keeps them, and doing it twice costs a second.
+font_cache_refresh_body() {
+    cat <<EOF
+    if command -v fc-cache >/dev/null 2>&1; then
+        fc-cache -s >/dev/null 2>&1 || $1
+    fi
+EOF
 }
 
 # deb_repo_helpers: print the repository helpers for the .deb maintainer script
@@ -1145,9 +1235,10 @@ write_maintainer_script() {
     {
         cat <<EOF
 #!/bin/sh
-# Refresh the freedesktop caches so the menu entry, the icon and the .ppen file
-# association appear without the user logging out, and keep the Purple Pen
-# repository configured. Generated by build-linux-packages.sh -- do not edit.
+# Refresh the freedesktop caches so the menu entry, the icon, the .ppen file
+# association and the bundled fonts appear without the user logging out, and
+# keep the Purple Pen repository configured. Generated by
+# build-linux-packages.sh -- do not edit.
 set -e
 EOF
 
@@ -1335,6 +1426,25 @@ write_spec() {
         repo_removal_block="$(rpm_repo_removal_scriptlet)"
     fi
 
+    # The font directory is the package's own, so it is listed as a whole: rpm
+    # then owns the directory and every font in it, and removes both. Its parent
+    # is shared with other packages and is not claimed, for the reason above.
+    #
+    # The cache refresh goes in %posttrans rather than %post. On an upgrade, %post
+    # runs before the old package's files are erased, so a font dropped from the
+    # new version would still be on disk; %posttrans runs once the whole
+    # transaction is done, on a fresh install and an upgrade alike.
+    local font_files_lines=""
+    local font_posttrans_block=""
+    local font_removal_block=""
+    if [[ "$INSTALL_FONTS" == "true" ]]; then
+        font_files_lines="$FONT_INSTALL_DIR
+%license /usr/share/doc/$PACKAGE_NAME/$FONT_LICENSE_DOC"
+        font_posttrans_block="%posttrans
+$(font_cache_refresh_body ":")"
+        font_removal_block="$(font_cache_refresh_body ":")"
+    fi
+
     cat > "$spec" <<EOF
 # $PACKAGE_NAME.spec -- generated by build-linux-packages.sh. Do not edit.
 #
@@ -1378,6 +1488,7 @@ $INSTALL_PREFIX
 /usr/share/pixmaps/$PACKAGE_NAME.png
 $mime_files_line
 $keyring_files_line
+$font_files_lines
 %dir /usr/share/doc/$PACKAGE_NAME
 %license /usr/share/doc/$PACKAGE_NAME/copyright
 
@@ -1395,8 +1506,11 @@ if command -v gtk-update-icon-cache >/dev/null 2>&1; then
 fi
 $repo_setup_block
 
+$font_posttrans_block
+
 %postun
 if [ \$1 -eq 0 ]; then
+$font_removal_block
     if command -v update-desktop-database >/dev/null 2>&1; then
         update-desktop-database -q /usr/share/applications || :
     fi
@@ -1663,6 +1777,14 @@ build_appdir() {
     rm -f "$APPDIR_PATH$KEYRING_INSTALL_DIR/$KEYRING_BASENAME".*
     rmdir "$APPDIR_PATH$KEYRING_INSTALL_DIR" 2>/dev/null || true
 
+    # And the system copy of the Roboto fonts, for the same reason: nothing
+    # inside an AppImage is ever installed, and fontconfig does not look inside
+    # a mounted image. The application still has its own copy in its fonts
+    # directory under $INSTALL_PREFIX.
+    # The fonts' license stays, since that copy still ships.
+    rm -rf "${APPDIR_PATH:?}$FONT_INSTALL_DIR"
+    rmdir -p "$(dirname "$APPDIR_PATH$FONT_INSTALL_DIR")" 2>/dev/null || true
+
     # AppRun is the entry point the runtime executes.
     render_template "$APPRUN_TEMPLATE" "$APPDIR_PATH/AppRun"
     chmod 0755 "$APPDIR_PATH/AppRun"
@@ -1833,6 +1955,20 @@ Unix permissions. Set BUILD_DIR to a native Linux filesystem."
     printf '%s\n' "$contents" | grep -q "usr/share/metainfo/$APPSTREAM_ID.metainfo.xml\$" \
         || die "The AppStream metainfo is missing from the .deb."
 
+    if [[ "$INSTALL_FONTS" == "true" ]]; then
+        local deb_fonts
+        deb_fonts="$(printf '%s\n' "$contents" | grep -cE "^-rw-r--r-- .*\.$FONT_INSTALL_DIR/Roboto[^/]*\.[ot]tf\$" || true)"
+        [[ "$deb_fonts" -eq "$FONT_COUNT" ]] \
+            || die "The .deb has $deb_fonts Roboto fonts (mode 0644) in $FONT_INSTALL_DIR; expected $FONT_COUNT."
+
+        local deb_scripts
+        deb_scripts="$(dpkg-deb --info "$DEB_FILE" postinst 2>/dev/null || true; dpkg-deb --info "$DEB_FILE" postrm 2>/dev/null || true)"
+        [[ "$(printf '%s\n' "$deb_scripts" | grep -c 'fc-cache -s' || true)" -ge 2 ]] \
+            || die "The .deb postinst and postrm do not both refresh the font cache."
+
+        info "Fonts: $deb_fonts Roboto fonts in $FONT_INSTALL_DIR, font cache refreshed by postinst/postrm"
+    fi
+
     # Every file must be owned by root:root, not by the account that ran the
     # build. --root-owner-group is what ensures this.
     local nonroot
@@ -1934,6 +2070,28 @@ verify_rpm() {
     printf '%s\n' "$files" | grep -qx "/usr/share/metainfo/$APPSTREAM_ID.metainfo.xml" \
         || die "The AppStream metainfo is missing from the .rpm."
 
+    if [[ "$INSTALL_FONTS" == "true" ]]; then
+        local rpm_fonts
+        rpm_fonts="$(printf '%s\n' "$listing" | grep -cE "^-rw-r--r-- .* $FONT_INSTALL_DIR/Roboto[^/]*\.[ot]tf\$" || true)"
+        [[ "$rpm_fonts" -eq "$FONT_COUNT" ]] \
+            || die "The .rpm has $rpm_fonts Roboto fonts (mode 0644) in $FONT_INSTALL_DIR; expected $FONT_COUNT.
+Check the %files list in write_spec."
+
+        # The directory itself must belong to the package, or removal would
+        # leave it behind.
+        printf '%s\n' "$listing" | grep -qE "^d.* $FONT_INSTALL_DIR\$" \
+            || die "The .rpm does not own $FONT_INSTALL_DIR."
+
+        local font_scripts
+        font_scripts="$(rpm -qp --scripts "$RPM_FILE" 2>/dev/null)"
+        printf '%s\n' "$font_scripts" | grep -q '^posttrans scriptlet' \
+            || die "The .rpm has no %posttrans to refresh the font cache."
+        [[ "$(printf '%s\n' "$font_scripts" | grep -c 'fc-cache -s' || true)" -ge 2 ]] \
+            || die "The .rpm %posttrans and %postun do not both refresh the font cache."
+
+        info "Fonts: $rpm_fonts Roboto fonts in $FONT_INSTALL_DIR, font cache refreshed by %posttrans/%postun"
+    fi
+
     local parsed_version
     parsed_version="$(rpm -qp --queryformat '%{VERSION}-%{RELEASE}' "$RPM_FILE" 2>/dev/null)"
     [[ "$parsed_version" == "$RPM_VERSION-$PACKAGE_RELEASE" ]] \
@@ -2024,6 +2182,11 @@ verify_appimage() {
     [[ ! -e "$root$KEYRING_INSTALL_DIR/$KEYRING_BASENAME.gpg" \
        && ! -e "$root$KEYRING_INSTALL_DIR/$KEYRING_BASENAME.asc" ]] \
         || die "The AppImage carries the repository signing key, which it has no use for.
+build_appdir should have removed it."
+
+    # Likewise the system copy of the fonts, which nothing would ever install.
+    [[ ! -e "$root$FONT_INSTALL_DIR" ]] \
+        || die "The AppImage carries $FONT_INSTALL_DIR, which it has no use for.
 build_appdir should have removed it."
 
     # Desktop integration payload. These are what an AppImage manager reads to

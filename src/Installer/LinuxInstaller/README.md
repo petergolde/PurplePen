@@ -118,7 +118,8 @@ a WSL build makes each one re-restore; that is a few seconds, not a failure.
    decided by reading each file's magic number.
 4. **Assemble** — builds `build/tree` as the exact filesystem to be installed:
    the payload at `/opt/purplepen`, a `/usr/bin/purplepen` symlink, icons,
-   the desktop entry, the MIME definition and a copyright file.
+   the desktop entry, the MIME definition, the Roboto fonts and a copyright
+   file.
 5. **Package** — `dpkg-deb --root-owner-group --build` for the `.deb`,
    `rpmbuild` against a generated spec for the `.rpm`, and `appimagetool` over
    an AppDir for the AppImage, all from that one tree.
@@ -556,7 +557,9 @@ automatically rather than failing with a confusing libfuse error.
 /usr/share/icons/hicolor/scalable/apps/purplepen.svg
 /usr/share/pixmaps/purplepen.png                       48px legacy fallback
 /usr/share/mime/packages/purplepen.xml
+/usr/share/fonts/truetype/purplepen/Roboto*.ttf       .deb and .rpm only
 /usr/share/doc/purplepen/copyright
+/usr/share/doc/purplepen/roboto-fonts-LICENSE.txt
 ```
 
 `/opt` is the conventional home for third-party bundles that ship their own
@@ -577,6 +580,31 @@ Note this describes Purple Pen once it is *installed*. Having it listed in those
 tools before installing, straight from the apt repository, would additionally
 need the repository to publish generated catalogue metadata, which
 `publish-linux-repos.sh` does not do.
+
+### The Roboto fonts
+
+Purple Pen expects Roboto and Roboto Condensed to be installed as system fonts,
+and offers to install them itself on Windows and macOS. On Linux the `.deb` and
+`.rpm` install them instead: every `Roboto*.ttf` / `Roboto*.otf` in
+`PurplePenCore/fonts` goes into `/usr/share/fonts/truetype/purplepen/`, where
+fontconfig finds them for every user. Turn this off with `INSTALL_FONTS=false`;
+the directory is `FONT_INSTALL_DIR`.
+
+They are ordinary files owned by the package, not files a script copies in, so
+the package manager keeps them right across later installs: an upgrade replaces
+them and removes any no longer shipped, `remove` deletes them, and a
+distribution's own Roboto package (`fonts-roboto`, `google-roboto-fonts`)
+installs to a different directory, so the two never conflict. The maintainer
+scripts run `fc-cache -s` afterwards: the `.deb` from `postinst` and `postrm`,
+the `.rpm` from `%posttrans` (not `%post`, which on an upgrade runs before the
+old version's files are erased) and from `%postun` on a real removal. Both
+distributions' fontconfig packages also refresh the cache by trigger; the
+explicit call covers derivatives that dropped those triggers.
+
+The AppImage does not carry the system copy, since it installs nothing; its
+users still have to install Roboto themselves. The build verifies all of this: the font count in each package,
+mode `0644`, the `.rpm` owning the directory, the cache refresh in the scripts,
+and the directory's absence from the AppImage.
 
 `/usr/bin/purplepen` is a **symlink**, not a wrapper script. .NET's apphost
 finds its assemblies by resolving `/proc/self/exe`, which follows symlinks, so

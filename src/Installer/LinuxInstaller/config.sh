@@ -106,6 +106,29 @@ and export the results for printing and race management.}"
 # symlinks, so a symlink works here and no wrapper script is needed.
 : "${INSTALL_PREFIX:=/opt/$PACKAGE_NAME}"
 
+# Install the Roboto fonts system-wide.
+#
+# Purple Pen draws control descriptions and course text in Roboto and Roboto
+# Condensed, and looks for them as system fonts. When true, the .deb and .rpm
+# install every Roboto*.ttf / Roboto*.otf from PurplePenCore/fonts into
+# FONT_INSTALL_DIR, where fontconfig finds them for every user, and refresh
+# the font cache in their maintainer scripts.
+#
+# The fonts are ordinary files owned by the package, NOT copied in by a script,
+# so the package manager does all the bookkeeping: an upgrade replaces them (and
+# drops any no longer shipped), removal deletes them, and they never collide
+# with a distribution's own Roboto package (fonts-roboto / google-roboto-fonts),
+# which installs under a different directory. Two copies of the same face are
+# harmless; fontconfig just picks one.
+#
+# The AppImage does not carry them: it cannot install anything system-wide.
+: "${INSTALL_FONTS:=true}"
+
+# Where the fonts go. fontconfig scans /usr/share/fonts recursively on every
+# distribution, so this one path serves both packages. A directory of our own
+# keeps the files clearly attributable and lets the .rpm own it outright.
+: "${FONT_INSTALL_DIR:=/usr/share/fonts/truetype/$PACKAGE_NAME}"
+
 # ---------------------------------------------------------------------------
 # Build settings
 # ---------------------------------------------------------------------------
@@ -269,7 +292,7 @@ and export the results for printing and race management.}"
 # Packaging revision. Bump this when the packaging changes but the application
 # does not (a corrected dependency, say). Resets to 1 on a new upstream
 # version. Debian appends it as "-N"; RPM uses it as the Release field.
-: "${PACKAGE_RELEASE:=2}"
+: "${PACKAGE_RELEASE:=1}"
 
 # ---------------------------------------------------------------------------
 # Runtime dependencies
