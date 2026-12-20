@@ -201,12 +201,8 @@ namespace PurplePen.ViewModels
                 PrintBaseMapIndex = value.DontPrintBaseMap ? 1 : 0;
                 MultiPageIndex = value.CropLargePrintArea ? 0 : 1;
                 MergeParts = value.PrintMapExchangesOnOneMap;
-                // Reverse of the +1 in the getter; clamp to [0, 1] for safety
-                // since OCADCompatible (enum value 0) isn't selectable in the combo.
-                int colorIndex = (int)value.ColorModel - 1;
-                if (colorIndex < 0) colorIndex = 0;
-                if (colorIndex > 1) colorIndex = 1;
-                ColorModelIndex = colorIndex;
+                // The combo index is the ColorModel value (RGB=0, CMYK=1), as in the getter.
+                ColorModelIndex = (value.ColorModel == ColorModel.CMYK) ? 1 : 0;
 
                 FileFormatIndex = (int)value.FileCreation;
 
@@ -235,13 +231,17 @@ namespace PurplePen.ViewModels
             if (Controller == null)
                 return;
 
+            CoursePdfSettings settings = Settings;
+
             using (RecordingPrintTarget printTarget = new RecordingPrintTarget(PdfPrintTarget.PdfDpi)) {
                 // The preview is shown on screen, so don't draw the map as for printing.
-                if (!Controller.PrintCoursePdfPages(printTarget, Settings, printing: false))
+                if (!Controller.PrintCoursePdfPages(printTarget, settings, printing: false))
                     return;
 
+                // The recorded pages hold CMYK colors; convert them the way the PDF's color model will.
                 PrintPreviewDialogViewModel previewVm = new PrintPreviewDialogViewModel {
                     PrintTarget = printTarget,
+                    ColorConverter = PrintPreviewDialogViewModel.ColorConverterForColorModel(settings.ColorModel),
                 };
                 await Services.DialogService.ShowDialogAsync(previewVm);
             }

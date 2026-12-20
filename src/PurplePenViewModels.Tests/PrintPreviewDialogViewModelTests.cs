@@ -155,5 +155,23 @@ namespace PurplePenViewModels.Tests
             Assert.That(vm.CurrentPageIndex, Is.EqualTo(0));
             Assert.That(vm.PageCount, Is.EqualTo(2));
         }
+
+        [Test]
+        public void ColorConverterForColorModel()
+        {
+            Assert.That(PrintPreviewDialogViewModel.ColorConverterForColorModel(ColorModel.CMYK), Is.SameAs(SwopColorConverter.Instance));
+            Assert.That(PrintPreviewDialogViewModel.ColorConverterForColorModel(ColorModel.RGB), Is.Null);
+        }
+
+        [Test]
+        public void CreatePdfCoursesSettingsRoundTripColorModel()
+        {
+            foreach (ColorModel colorModel in new[] { ColorModel.RGB, ColorModel.CMYK }) {
+                CreatePdfCoursesDialogViewModel pdfVm = new CreatePdfCoursesDialogViewModel {
+                    Settings = new CoursePdfSettings { ColorModel = colorModel, AllCourses = false },
+                };
+                Assert.That(pdfVm.Settings.ColorModel, Is.EqualTo(colorModel));
+            }
+        }
     }
 }

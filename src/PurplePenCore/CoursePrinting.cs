@@ -73,7 +73,7 @@ namespace PurplePen
 
             // Set default features for printing.
             mapDisplay.MapIntensity = 1.0F;
-            mapDisplay.AntiAlias = false;
+            mapDisplay.AntiAlias = true;
             mapDisplay.Printing = true;
             mapDisplay.ColorModel = coursePrintSettings.PrintingColorModel;
         }

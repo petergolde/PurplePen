@@ -55,6 +55,17 @@ namespace PurplePen.ViewModels
         /// </summary>
         public IColorConverter? ColorConverter { get; set; }
 
+        /// <summary>
+        /// Gets the color converter that makes the preview match output in the
+        /// given color model, for use as <see cref="ColorConverter"/>.
+        /// </summary>
+        /// <param name="colorModel">The color model of the output being previewed.</param>
+        /// <returns>The SWOP converter for CMYK, or null (simple conversion) for RGB.</returns>
+        public static IColorConverter? ColorConverterForColorModel(ColorModel colorModel)
+        {
+            return (colorModel == ColorModel.CMYK) ? SwopColorConverter.Instance : null;
+        }
+
         // ===== UI state =====
 
         /// <summary>

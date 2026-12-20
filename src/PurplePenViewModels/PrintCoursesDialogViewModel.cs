@@ -210,8 +210,11 @@ namespace PurplePen.ViewModels
                 if (!Controller.PrintCourses(printTarget, settings))
                     return;
 
+                // The map display ignores the color model when drawing onto a graphics target (the target's
+                // color converter decides), so the preview must convert colors the way the output will.
                 PrintPreviewDialogViewModel previewVm = new PrintPreviewDialogViewModel {
                     PrintTarget = printTarget,
+                    ColorConverter = PrintPreviewDialogViewModel.ColorConverterForColorModel(settings.PrintingColorModel),
                 };
                 await Services.DialogService.ShowDialogAsync(previewVm);
             }

@@ -797,7 +797,7 @@ namespace PurplePen
                 if (map != null) {
                     saveIntensity = grTarget.Intensity;
                     grTarget.Intensity = mapIntensity;
-                    grTarget.PushAntiAliasing(Printing ? false : antialiased);       // don't anti-alias on printer
+                    grTarget.PushAntiAliasing(antialiased); 
 
                     if (lowerPurpleMapLayer != null) {
                         // Only draw the part below lower purple.
@@ -815,7 +815,7 @@ namespace PurplePen
             case MapType.PDF:
                 // bitmap can be null briefly while SetMapFile is switching maps.
                 if (bitmap != null) {
-                    grTarget.PushAntiAliasing(Printing ? false : antialiased);       // don't anti-alias on printer
+                    grTarget.PushAntiAliasing(antialiased);      
                     DrawBitmapMap(bitmap, dimmedBitmap, grTarget, visRect, minResolution);
                     grTarget.PopAntiAliasing();
                 }
@@ -839,7 +839,7 @@ namespace PurplePen
                 saveIntensity = grTarget.Intensity;
                 grTarget.Intensity = mapIntensity;
 
-                grTarget.PushAntiAliasing(Printing ? false : antialiased);       // don't anti-alias on printer
+                grTarget.PushAntiAliasing(antialiased);     
 
                 // Only draw the part above lower purple.
                 renderOptions.colorBeginDrawExclusive = lowerPurpleMapLayer;
@@ -864,10 +864,7 @@ namespace PurplePen
         // courseMap: the course map to draw (may be null), snapshotted by the caller so the map we lock is the map we draw.
         private void DrawCourseMap(Map courseMap, IGraphicsTarget grTargetCourses, RectangleF visRect, RenderOptions renderOptions)
         {
-            if (Printing)
-                grTargetCourses.PushAntiAliasing(false);
-            else
-                grTargetCourses.PushAntiAliasing(true);   // always anti-alias the course unless printing
+            grTargetCourses.PushAntiAliasing(true);   
 
             // Always turn blending on.
             bool saveBlendOverprintedColors = renderOptions.blendOverprintedColors;

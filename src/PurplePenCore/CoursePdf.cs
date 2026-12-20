@@ -141,12 +141,11 @@ namespace PurplePen
         // them). The pages of all the files are drawn in order, at the same paper sizes. The base map of a PDF map is drawn
         // the normal way, rather than being copied from the PDF map file.
         // printingTarget: the target to draw the pages onto.
-        // printing: whether to draw the map as for printing (no anti-aliasing, no pattern bitmaps, etc.); false for
-        //           a print preview shown on screen, which also anti-aliases the base map.
+        // printing: whether to draw the map as for printing (no pattern bitmaps, etc.); 
         public void PrintPdfPages(IPrintingTarget printingTarget, bool printing)
         {
             mapDisplay.Printing = printing;
-            mapDisplay.AntiAlias = !printing;
+            mapDisplay.AntiAlias = true;
 
             List<CoursePage> pages = new List<CoursePage>();
             foreach (var pair in GetFilesToCreate()) {
