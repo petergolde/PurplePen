@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Grabbing hand</title>
+  <!-- Cursor hotspot: 16,16 -->
+  <g fill="white" stroke-linejoin="round" stroke-linecap="round">
+    <path stroke="white" stroke-width="4" d="M8 10V7.5a2.5 2.5 0 0 1 5 0v-2a2.5 2.5 0 0 1 5 0V7.5a2.5 2.5 0 0 1 5 0v2.5a2.5 2.5 0 0 1 5 0v6c0 4.5-4 7-4 9.5V28a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1v-2.5C9 23 4 20.5 4 15.5V13c0-2.2 1.8-3.4 4-3Z"/>
+    <path stroke="black" stroke-width="2" d="M8 10V7.5a2.5 2.5 0 0 1 5 0v-2a2.5 2.5 0 0 1 5 0V7.5a2.5 2.5 0 0 1 5 0v2.5a2.5 2.5 0 0 1 5 0v6c0 4.5-4 7-4 9.5V28a1 1 0 0 1-1 1H10a1 1 0 0 1-1-1v-2.5C9 23 4 20.5 4 15.5V13c0-2.2 1.8-3.4 4-3Z"/>
+    <path fill="none" stroke="black" stroke-width="2" d="M8 10v4M13 7.5V13.5M18 7.5V13.5M23 10v5"/>
+  </g>
+</svg>

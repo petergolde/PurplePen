@@ -1,6 +1,7 @@
 ﻿using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -66,6 +67,7 @@ namespace AvUtil
         bool panningInProgress = false;					        // Are we panning the map around by holding a button down?
         MouseButton endPanningButton;                           // Which mouse button ends panning.
         Point lastPanScrollPoint;								// last point we panned to, in logical pixels
+        IDisposable? panningCursorOverride;                     // Drag cursor shown while panning; dispose to remove it.
 
         // This event reports basic mouse activity (down/move/up) in both logical pixel coordinates and world coordinates. 
         public static readonly RoutedEvent<BasicMouseEventArgs> BasicMouseActivityEvent =
@@ -861,14 +863,22 @@ namespace AvUtil
             panningInProgress = true;
             endPanningButton = endingButton;
             lastPanScrollPoint = logicalPosition;
-            //this.Cursor = DragCursor;
+
+            // Show the drag-hand cursor while panning. It is set at Animation priority, above any local
+            // Cursor value (e.g. Cursor="Hand" in XAML, or one the owner sets while panning), so disposing it
+            // in EndPanning restores whatever cursor applies then.
+            panningCursorOverride?.Dispose();
+            panningCursorOverride = SetValue(CursorProperty, AvUtilCursors.DragHand, BindingPriority.Animation);
             //DisableHoverTimer();
         }
 
+        // End panning started by BeginPanning.
+        //   logicalPosition: the mouse position where panning ended, in logical pixels.
         public void EndPanning(Point logicalPosition)
         {
             panningInProgress = false;
-            //this.Cursor = Cursors.Default;
+            panningCursorOverride?.Dispose();
+            panningCursorOverride = null;
         }
 
         void PanMove(Point pt)

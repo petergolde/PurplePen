@@ -23,4 +23,9 @@
     <PackageReference Include="Avalonia.Desktop"  />
     <PackageReference Include="SkiaSharp" />
   </ItemGroup>
+
+  <ItemGroup>
+    <!-- Cursor images, loaded by AvUtilCursors from avares://AvUtil/Assets/Cursors/. -->
+    <AvaloniaResource Include="Assets\Cursors\*.png" />
+  </ItemGroup>
 </Project>

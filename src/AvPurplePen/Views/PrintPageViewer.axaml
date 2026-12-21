@@ -16,7 +16,6 @@
     <!-- Scroll bars are always shown: with Auto, fitting the page exactly to
          the window could make a scroll bar flicker on and off. -->
     <avutil:PanAndZoom x:Name="panAndZoom"
-                       Cursor="Hand"
                        HorizontalScrollBarVisibility="Visible"
                        VerticalScrollBarVisibility="Visible"
                        MouseWheelAction="Zoom"
