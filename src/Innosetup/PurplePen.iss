@@ -821,6 +821,14 @@ Source: "{#BuildDir}\fonts\RobotoCondensed-Bold.ttf"; DestDir: "{app}\fonts"; Fl
 Source: "{#BuildDir}\fonts\RobotoCondensed-Italic.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
 Source: "{#BuildDir}\fonts\RobotoCondensed-BoldItalic.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
 Source: "{#BuildDir}\fonts\texgyrepagella-bolditalic.otf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Arimo-Regular.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Arimo-Bold.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Arimo-Italic.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Arimo-BoldItalic.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Tinos-Regular.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Tinos-Bold.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Tinos-Italic.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
+Source: "{#BuildDir}\fonts\Tinos-BoldItalic.ttf"; DestDir: "{app}\fonts"; Flags: ignoreversion recursesubdirs createallsubdirs 
 
 Source: "{#BuildDir}\fonts\Roboto-Regular.ttf"; DestDir: "{commonfonts}"; FontInstall: "Roboto"; Flags: onlyifdoesntexist uninsneveruninstall 
 Source: "{#BuildDir}\fonts\Roboto-Bold.ttf"; DestDir: "{commonfonts}"; FontInstall: "Roboto Bold"; Flags: onlyifdoesntexist uninsneveruninstall 

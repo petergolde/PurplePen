@@ -307,6 +307,27 @@ namespace Map_SkiaStd
             Typeface?.Dispose();
         }
 
+        // Removes the cached entries for a family name (all styles) that have no active callers, so that the
+        // next Get() for that family resolves the name again. Used when a private font is registered for a family
+        // name that may already have been resolved to a different font. Entries still in use stay cached.
+        //
+        // Removed entries are NOT disposed: another thread could Get() an entry between the reference-count check
+        // and its removal, and would then be holding a disposed typeface. A removed entry is just no longer shared;
+        // its native objects are released by their finalizers once it is unreachable.
+        //
+        // Parameters:
+        //   familyName - the font family name whose cached entries are removed (case-insensitive).
+        internal static void RemoveUnusedFromCache(string familyName)
+        {
+            string upperFamilyName = familyName.ToUpperInvariant();
+
+            foreach (KeyValuePair<(string, SKFontStyleWeight, SKFontStyleWidth, SKFontStyleSlant), ShapedTypeface> pair in cache) {
+                if (pair.Key.Item1 == upperFamilyName && pair.Value.refCount <= 0) {
+                    cache.TryRemove(pair.Key, out ShapedTypeface removed);
+                }
+            }
+        }
+
         // Disposes and removes all cached entries whose reference count is zero or less
         // (no active callers). Entries still held by callers are left untouched.
         //
@@ -993,6 +1014,10 @@ namespace Map_SkiaStd
 
         // Add a new font file path for a font. If this familyName/fontStyle is later requested,
         // use the given font path to load the font.
+        //
+        // A new private font can change what a family name resolves to (e.g., registering a font as "Arial"
+        // after "Arial" was already looked up and resolved to a system font), so unused cached typefaces for
+        // this family name are dropped from the cache, and the name is resolved again on next use.
         public static void AddFontFile(string familyName, SKFontStyleWeight weight, SKFontStyleWidth width, SKFontStyleSlant slant, string fontFilePath)
         {
             lock (lockObj) {
@@ -1005,6 +1030,7 @@ namespace Map_SkiaStd
                 FontKey fontKey = new FontKey(familyName, weight, width, slant);
                 if (!privateTypeFace.ContainsKey(fontKey)) {
                     privateTypeFace.Add(fontKey, fontFilePath);
+                    ShapedTypeface.RemoveUnusedFromCache(familyName);
                 }
             }
         }

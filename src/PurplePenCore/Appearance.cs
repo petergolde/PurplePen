@@ -170,7 +170,8 @@ namespace PurplePen
         }
 
         // Initialize fonts to use fonts installed in the fonts subdirectory for the Roboto
-        // fonts. Done on startup.
+        // fonts, and Arimo and Tinos in place of Arial and Times New Roman if needed. Done on startup, after
+        // services are registered.
         public static void InitializeFonts()
         {
             Uri uri = new Uri(typeof(FontDesc).Assembly.Location);
@@ -200,6 +201,77 @@ namespace PurplePen
             // GdiplusFontLoader.AddFontFile(Path.Combine(fontPath, "RobotoCondensed-Light.ttf"));
             // GdiplusFontLoader.AddFontFile(Path.Combine(fontPath, "RobotoCondensed-LightItalic.ttf"));
 #endif
+
+            // Arimo is metrically compatible with Arial. If Arial isn't available, or the font we get for "Arial"
+            // doesn't have Arial's metrics (e.g., a substitute font picked by the system), use Arimo for "Arial".
+            // Must be done after the services are registered, since it measures text.
+            if (!HasArialMetrics("Arial")) {
+                Services.FontLoader.AddFontFile("Arial", TextEffects.Regular, Path.Combine(fontPath, "Arimo-Regular.ttf"));
+                Services.FontLoader.AddFontFile("Arial", TextEffects.Bold, Path.Combine(fontPath, "Arimo-Bold.ttf"));
+                Services.FontLoader.AddFontFile("Arial", TextEffects.Italic, Path.Combine(fontPath, "Arimo-Italic.ttf"));
+                Services.FontLoader.AddFontFile("Arial", TextEffects.Bold | TextEffects.Italic, Path.Combine(fontPath, "Arimo-BoldItalic.ttf"));
+            }
+
+            // Similarly, Tinos is metrically compatible with Times New Roman.
+            if (!HasTimesNewRomanMetrics("Times New Roman")) {
+                Services.FontLoader.AddFontFile("Times New Roman", TextEffects.Regular, Path.Combine(fontPath, "Tinos-Regular.ttf"));
+                Services.FontLoader.AddFontFile("Times New Roman", TextEffects.Bold, Path.Combine(fontPath, "Tinos-Bold.ttf"));
+                Services.FontLoader.AddFontFile("Times New Roman", TextEffects.Italic, Path.Combine(fontPath, "Tinos-Italic.ttf"));
+                Services.FontLoader.AddFontFile("Times New Roman", TextEffects.Bold | TextEffects.Italic, Path.Combine(fontPath, "Tinos-BoldItalic.ttf"));
+            }
+        }
+
+        // Text used to check whether a font has the metrics of Arial or Times New Roman, and the expected advance
+        // width and height (ascent + descent) of that text in each font's regular style, in em units. These come from
+        // the fonts' own tables (2048 units per em). Arimo has identical metrics to Arial, and Tinos to Times New Roman.
+        private const string metricsTestText = "Purple Pen!";
+        private const float arialTestTextWidth = 10702F / 2048F;
+        private const float arialTestTextHeight = (1854F + 434F) / 2048F;
+        private const float timesNewRomanTestTextWidth = 9613F / 2048F;
+        private const float timesNewRomanTestTextHeight = (1825F + 443F) / 2048F;
+        private const float metricsTolerance = 0.01F;      // fractional difference allowed (1%)
+
+        // Returns true if the font family is available and has the same metrics as Arial.
+        //   familyName - the font family name to check; normally "Arial".
+        public static bool HasArialMetrics(string familyName)
+        {
+            return HasExpectedMetrics(familyName, arialTestTextWidth, arialTestTextHeight);
+        }
+
+        // Returns true if the font family is available and has the same metrics as Times New Roman.
+        //   familyName - the font family name to check; normally "Times New Roman".
+        public static bool HasTimesNewRomanMetrics(string familyName)
+        {
+            return HasExpectedMetrics(familyName, timesNewRomanTestTextWidth, timesNewRomanTestTextHeight);
+        }
+
+        // Returns true if the font family is available, and measuring metricsTestText in its regular style gives the
+        // expected width and height (within 1%). Returns false if the family isn't available or its metrics differ.
+        //   familyName - the font family name to check.
+        //   expectedWidth - the expected advance width of metricsTestText, in em units.
+        //   expectedHeight - the expected ascent + descent, in em units.
+        private static bool HasExpectedMetrics(string familyName, float expectedWidth, float expectedHeight)
+        {
+            if (!IsInstalled(familyName))
+                return false;
+
+            const float emHeight = 100F;
+            using (ITextFaceMetrics metrics = Services.TextMetricsProvider.GetTextFaceMetrics(familyName, emHeight, TextEffects.Regular)) {
+                float width = metrics.GetTextWidth(metricsTestText) / emHeight;
+                float height = (metrics.Ascent + metrics.Descent) / emHeight;
+
+                return WithinTolerance(width, expectedWidth, metricsTolerance) &&
+                       WithinTolerance(height, expectedHeight, metricsTolerance);
+            }
+        }
+
+        // Returns true if actual differs from expected by no more than the given fraction of expected.
+        //   actual - the measured value.
+        //   expected - the expected value; must be positive.
+        //   tolerance - the fractional difference allowed (e.g., 0.01 for 1%).
+        private static bool WithinTolerance(float actual, float expected, float tolerance)
+        {
+            return Math.Abs(actual - expected) <= expected * tolerance;
         }
     }
 
