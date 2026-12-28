@@ -197,8 +197,8 @@ namespace PurplePen.ViewModels
         }
 
         /// <summary>
-        /// Loads the bundled sample event (without recording it as the last
-        /// loaded file), sets the description language to match the UI language
+        /// Loads the bundled sample event (which can't be saved, and isn't recorded
+        /// as the last loaded file), sets the description language to match the UI language
         /// when possible, and requests that the main window be shown.
         /// </summary>
         private async Task OpenSampleEvent()
@@ -206,8 +206,7 @@ namespace PurplePen.ViewModels
             MainWindowViewModel mainWindowViewModel = new MainWindowViewModel();
             Controller controller = new Controller(mainWindowViewModel);
 
-            // Don't record the sample event as the last loaded file.
-            if (!await controller.LoadInitialFile(SampleEventFileName, false)) {
+            if (!await controller.LoadSampleEvent(SampleEventFileName)) {
                 return;
             }
 

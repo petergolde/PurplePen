@@ -25,6 +25,7 @@ namespace PurplePen.ViewModels
             if (controller == null) { return; }
 
             // Update enabled status for commands.
+            CanSave = !controller.IsSampleEvent;
             bool canCancelMode = controller.CanCancelMode();
             CanCancelMode = canCancelMode;
             CanClearSelection = !canCancelMode;
@@ -322,21 +323,25 @@ namespace PurplePen.ViewModels
         /// <summary>
         /// Executes the File/Save command.
         /// </summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSave))]
         private void Save()
         {
-            if (controller == null) return;
+            if (controller == null || controller.IsSampleEvent) return;
             controller.Save();
         }
+
+        // Can the event be saved, with either Save or Save As? False for the sample event.
+        [ObservableProperty, NotifyCanExecuteChangedFor(nameof(SaveCommand)), NotifyCanExecuteChangedFor(nameof(SaveAsCommand))]
+        private bool canSave;
 
         /// <summary>
         /// Executes the File/Save As command. Shows a Save File dialog and,
         /// if the user picks a file, saves the event under the new name.
         /// </summary>
-        [RelayCommand]
+        [RelayCommand(CanExecute = nameof(CanSave))]
         private async Task SaveAs()
         {
-            if (controller == null) return;
+            if (controller == null || controller.IsSampleEvent) return;
 
             // Ask where to save. The file-save picker is hosted by
             // DialogService via FileSaveViewModel's special case.

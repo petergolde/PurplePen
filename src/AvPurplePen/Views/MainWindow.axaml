@@ -119,7 +119,9 @@
                                     Icon="/Assets/Toolbar/open.png"/>
                     <NativeMenuItemSeparator/>
                     <NativeMenuItem Header="{resx:Localize MainFrame_saveMenu_Text}" Gesture="{OnPlatform Default='Ctrl+S', macOS='Cmd+S'}" Command="{Binding SaveCommand}"
-                                    Icon="/Assets/Toolbar/save.png"/>
+                                    Icon="{Binding CanSave,
+                                           Converter={x:Static avutil:DisabledImageConverter.Instance},
+                                           ConverterParameter=/Assets/Toolbar/save.png}"/>
                     <NativeMenuItem Header="{resx:Localize MainFrame_saveAsMenu_Text}" Command="{Binding SaveAsCommand}"
                                     Icon="/Assets/Toolbar/noIcon.png"/>
                     <NativeMenuItemSeparator/>
@@ -578,7 +580,11 @@
                     ToolTip.Tip="{resx:Localize MainFrame_saveToolStripButton_ToolTipText}"
                     Command="{Binding SaveCommand}"
                     Padding="2,2">
-                <Image Source="/Assets/Toolbar/save.png" Width="16" Height="16"/>
+                <Image Width="16" Height="16"
+                       Source="{Binding IsEffectivelyEnabled,
+                                RelativeSource={RelativeSource Self},
+                                Converter={x:Static avutil:DisabledImageConverter.Instance},
+                                ConverterParameter=/Assets/Toolbar/save.png}"/>
             </Button>
             <Separator Width="1" Margin="3,2"/>
 

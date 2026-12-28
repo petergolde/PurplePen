@@ -55,6 +55,7 @@ namespace PurplePen
         SelectionMgr selectionMgr;  // selection manager
         SymbolDB symbolDB;      // symbol database
         string fileName;        // full file name of the event.
+        bool isSampleEvent;     // If true, the loaded event is the bundled sample event, which can't be saved.
         MapDisplay mapDisplay = new MapDisplay();  // The map display being used.
         string mapCantLoad;       // If non-null, means the map with this name didn't load last time we tried to load it.
         DateTime mapFileLastWrite;        // last write time of the map file, if any.
@@ -107,6 +108,7 @@ namespace PurplePen
             selectionMgr = new SelectionMgr(eventDB, symbolDB, this);
             currentMode = defaultMode = new DefaultMode(this, eventDB, symbolDB, selectionMgr);
 
+            isSampleEvent = false;
             showAllControls = false;
             temporaryControlView = false;
             temporaryControlViewKind = ControlPointKind.None;
@@ -116,6 +118,12 @@ namespace PurplePen
         // Get the full file name of the currently loaded event.
         public string FileName {
             get { return fileName; }
+        }
+
+        // Is the loaded event the bundled sample event? The sample event can be modified, but not saved;
+        // any changes to it are silently discarded when it is closed.
+        public bool IsSampleEvent {
+            get { return isSampleEvent; }
         }
 
         // Is the loaded file dirty?
@@ -536,6 +544,16 @@ namespace PurplePen
                 UpdateAutomaticPrintAreas();
             }
 
+            return success;
+        }
+
+        // Load the bundled sample event. Like LoadInitialFile, but the event is marked as the sample event, so that
+        // it can't be saved, and it isn't recorded as the last loaded file.
+        // Should only be called before any file has been loaded.
+        public async Task<bool> LoadSampleEvent(string sampleFileName)
+        {
+            bool success = await LoadInitialFile(sampleFileName, false);
+            isSampleEvent = success;
             return success;
         }
 
@@ -1264,7 +1282,8 @@ namespace PurplePen
         }
 
         // Try to close the current file and reinitialize state. 
-        // If we're dirty, ask the user whether to save, not save, or cancel.
+        // If we're dirty, ask the user whether to save, not save, or cancel. The sample event can't be saved,
+        // so changes to it are discarded without asking.
         // Return true if closed and re-initialized.
         // Return false if user canceled or the save failed.
         // If true is returned, can exit or load a new file via LoadNewFile.
@@ -1274,7 +1293,7 @@ namespace PurplePen
 
             CancelMode();
 
-            if (IsDirty) {
+            if (IsDirty && !IsSampleEvent) {
                 YesNoCancel result = await ui.YesNoCancelQuestion(string.Format(MiscText.SaveChanges, Path.GetFileName(FileName)), true);
                 if (result == YesNoCancel.Yes) {
                     if (!Save())

@@ -93,7 +93,8 @@ namespace AvPurplePen
         /// <param name="controller">The live controller, or null if no event is open.</param>
         /// <returns>
         /// The snapshot that was written, or null if there was nothing to save (no event
-        /// open, no unsaved changes, or the snapshot could not be written).
+        /// open, no unsaved changes, the sample event is open, or the snapshot could not be
+        /// written).
         /// </returns>
         public static RecoverySnapshot? SaveSnapshot(Controller? controller)
         {
@@ -104,6 +105,10 @@ namespace AvPurplePen
                 // Nothing to recover if the file on disk already matches what is in memory.
                 // RollBackIncompleteCommand has already run, so IsDirty is safe to read.
                 if (!controller.IsDirty)
+                    return null;
+
+                // The sample event can't be saved, so changes to it are discarded, here as elsewhere.
+                if (controller.IsSampleEvent)
                     return null;
 
                 string originalFileName = controller.FileName;
@@ -221,8 +226,8 @@ namespace AvPurplePen
         /// The caller is responsible for terminating this instance afterwards.
         /// </summary>
         /// <param name="originalFileName">
-        /// The file the user was editing, or null/empty if no event was open (in which case the
-        /// new instance just shows the welcome screen).
+        /// The file the user was editing, or null/empty if no event, or the sample event, was open
+        /// (in which case the new instance just shows the welcome screen).
         /// </param>
         /// <param name="snapshot">The snapshot to restore, or null if there were no unsaved changes.</param>
         public static void RestartApplication(string? originalFileName, RecoverySnapshot? snapshot)

@@ -388,7 +388,10 @@ namespace AvPurplePen
                 if (result == CrashDialogResult.Restart) {
                     // The dialog has already waited for the error report to be sent, so it is
                     // safe to terminate now.
-                    RecoveryManager.RestartApplication(controller?.FileName, snapshot);
+                    // The sample event isn't reopened: opening it by name would treat it as an
+                    // ordinary event that can be saved. The user gets the welcome screen instead.
+                    string? fileToReopen = (controller == null || controller.IsSampleEvent) ? null : controller.FileName;
+                    RecoveryManager.RestartApplication(fileToReopen, snapshot);
 
                     // Environment.Exit rather than desktop.Shutdown(): Shutdown runs the normal
                     // window-closing path, and MainWindow intercepts that to ask "save your

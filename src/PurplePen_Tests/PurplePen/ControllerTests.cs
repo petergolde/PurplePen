@@ -435,6 +435,41 @@ Could not find a part of the path '" + info.eventFileName + "'.'\r\n";
             ui.output.ToString());
         }
 
+        // Closing the sample event discards changes without asking, and doesn't write the file.
+        [TestMethod]
+        public async Task TryCloseSampleEvent()
+        {
+            string sampleFileName = TestUtil.GetTestFile("controller\\sampleevent1.coursescribe");
+            byte[] originalContents = File.ReadAllBytes(sampleFileName);
+            string lastLoadedFile = UserSettings.Current.LastLoadedFile;
+
+            bool success = await controller.LoadSampleEvent(sampleFileName);
+            Assert.IsTrue(success);
+            Assert.IsTrue(controller.IsSampleEvent);
+            Assert.AreEqual(lastLoadedFile, UserSettings.Current.LastLoadedFile);
+            MakeDirty();
+            Assert.IsTrue(controller.IsDirty);
+
+            ui.returnQuestion = YesNoCancel.Yes;    // would save, if the question were asked.
+            success = await controller.TryCloseFile();
+            Assert.IsTrue(success);
+            Assert.AreEqual("", ui.output.ToString());  // no messages to the user.
+            CollectionAssert.AreEqual(originalContents, File.ReadAllBytes(sampleFileName));
+        }
+
+        // Opening another file after the sample event gives an ordinary event that can be saved.
+        [TestMethod]
+        public async Task LoadNewFileAfterSampleEvent()
+        {
+            bool success = await controller.LoadSampleEvent(TestUtil.GetTestFile("controller\\sampleevent1.coursescribe"));
+            Assert.IsTrue(success);
+            Assert.IsTrue(controller.IsSampleEvent);
+
+            success = await controller.LoadNewFile(TestUtil.GetTestFile("marymoor.ppen"));
+            Assert.IsTrue(success);
+            Assert.IsFalse(controller.IsSampleEvent);
+        }
+
         // Test closing the current file and opening a new one.
         [TestMethod]
         public async Task LoadNewFile()
