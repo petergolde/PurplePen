@@ -102,17 +102,13 @@ Lato
 Dialogs remaining to port:
 
 
-Hand cursor isn't show when dragging map.
-
-Consider turning on Aliasing for printing, when we do explicit printing on Windows.
 
 
-  After Beta 1:
+  After Beta 3:
   - Update localization from our old localizations. Figure out how to remove duplicates.
   - New localization platform.
   - Move PurplePen tests to a PurplePenCore test project. Leave maybe a few behind that are Windows specific.
   - JPEG quality setting; should be 80 like it was before, or maybe settable. 
   - Check GIF quantization settings. Should maybe disable dithering?
-  - Handling count in printing courses.
 
 

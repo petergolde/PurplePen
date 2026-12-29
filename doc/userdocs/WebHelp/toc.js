@@ -84,12 +84,12 @@ window.helpToc = [
             { title: "Control", page: "EditAddControl.htm" },
             { title: "Finish", page: "EditAddFinish.htm" },
             { title: "Descriptions", page: "EditAddControlDescriptions.htm" },
-            { title: "Map Exchange", page: "EditAddMapExchange.htm", children: [
+            { title: "Map Flip/Exchange", page: "EditAddMapExchange.htm", children: [
                 { title: "Map Exchange At Control Point", page: "EditAddMapExchangeAtControlPoint.htm" },
                 { title: "Flagged Route To Map Exchange", page: "EditAddFlaggedRouteToMapExchange.htm" }
             ] },
-            { title: "Add Variation...", page: "ItemAddVariation.htm" },
-            { title: "Add Text line...", page: "ItemAddTextLine.htm" },
+            { title: "Variation...", page: "ItemAddVariation.htm" },
+            { title: "Text line...", page: "ItemAddTextLine.htm" },
             { title: "Timed Start", page: "EditAddTimedStart.htm" },
             { title: "Mandatory Crossing Point", page: "EditAddMandatoryCrossingPoint.htm" },
             { title: "Optional Crossing Point", page: "EditAddOptionalCrossingPoint.htm" },
