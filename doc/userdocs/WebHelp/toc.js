@@ -33,9 +33,12 @@ window.helpToc = [
         { title: "Moving around the map", page: "Moving around.htm" },
         { title: "Selecting objects", page: "Selecting.htm" }
     ] },
-    { title: "Additional Topics", page: "AdditionalTopics.htm", children: [
-        { title: "Variations and Relays", page: "Variations.htm" }
-    ] },
+    {
+        title: "Additional Topics", page: "AdditionalTopics.htm", children: [
+            { title: "Variations and Relays", page: "Variations.htm" },
+            { title: "Using Map Exchanges", page: "UsingMapExchanges.htm" }
+        ]
+    },
     { title: "Menu and Toolbar Reference", page: "MenuAndToolbarReference.htm", children: [
         { title: "Toolbar", page: "Toolbar.htm" },
         { title: "File Menu", page: "FileMenu.htm", children: [
