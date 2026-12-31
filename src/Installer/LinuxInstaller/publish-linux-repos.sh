@@ -1444,9 +1444,7 @@ rpm_dirs_present() {
 index_rpm_dir() {
     local dir="$1"
 
-    # --update reuses checksums from the existing metadata for packages that
-    # have not changed, which matters once the directory holds several releases.
-    createrepo_c --quiet --update --checksum "$RPM_DIGEST_ALGO" "$dir" \
+    createrepo_c --quiet --checksum "$RPM_DIGEST_ALGO" "$dir" \
         || die "createrepo_c failed in $dir."
 
     find "$dir/repodata" -type f -exec chmod 0644 {} +
