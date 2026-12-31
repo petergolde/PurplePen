@@ -33,6 +33,10 @@ CreateUninstallRegKey=no
 DisableWelcomePage=yes
 ShowLanguageDialog=no
 
+; Sign Setup and the uninstaller
+SignTool=PurplePenSign
+SignedUninstaller=yes
+
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"

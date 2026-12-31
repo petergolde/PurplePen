@@ -206,6 +206,7 @@
     <ProjectReference Include="..\FontInstaller\FontInstaller.csproj">
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
       <SkipGetTargetFrameworkProperties>true</SkipGetTargetFrameworkProperties>
+      <GlobalPropertiesToRemove>TargetFramework;RuntimeIdentifier;SelfContained</GlobalPropertiesToRemove>
       <Private>false</Private>
     </ProjectReference>
     <None Include="RuntimeTools\Roboto Font Installer.exe" Link="Roboto Font Installer.exe">
